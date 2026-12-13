@@ -1,3 +1,5 @@
+name: Create Azure Resource Group and Storage Account
+
 on:
   workflow_dispatch:
   push:
