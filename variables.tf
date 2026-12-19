@@ -14,5 +14,5 @@ variable "location" {
 variable "storage_account_name" {
   description = "Globally unique storage account name"
   type        = string
-  default     = "Amitji"
+  default     = "amit8786"
 }
