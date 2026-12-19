@@ -1,70 +1,30 @@
 
-name: Create Azure Resource Group and Storage Account
+name: Azure OIDC Login
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
-##it will push and run the yaml in "main" branch everytime
+  workflow_dispatch:
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
-  terraform:
-    name: Deploy with Terraform
+  azure-login:
     runs-on: ubuntu-latest
 
-    env:
-      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-
     steps:
-      # Step 1: Checkout GitHub repository
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      # Step 2: Login to Azure using Service Principal
-      - name: Azure Service Principal Login
+      - name: Azure Login
         uses: azure/login@v3
         with:
-          creds: |
-            {
-              "clientId": "${{ secrets.AZURE_CLIENT_ID }}",
-              "clientSecret": "${{ secrets.AZURE_CLIENT_SECRET }}",
-              "subscriptionId": "${{ secrets.AZURE_SUBSCRIPTION_ID }}",
-              "tenantId": "${{ secrets.AZURE_TENANT_ID }}"
-            }
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # Step 3: Verify Azure login
-      - name: Verify Azure Account
-        run: az account show --output table
-
-      # Step 4: Install Terraform
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: "1.17.3"
-
-      # Step 5: Terraform Format
-      - name: Terraform Format
-        run: terraform fmt -check -recursive
-
-      # Step 6: Terraform Initialize
-      - name: Terraform Init
-        run: terraform init -input=false
-
-      # Step 7: Terraform Validate
-      - name: Terraform Validate
-        run: terraform validate
-
-      # Step 8: Terraform Plan
-      - name: Terraform Plan
-        run: terraform plan -input=false -out=tfplan
-
-      # Step 9: Terraform Apply
-      - name: Terraform Apply
-        run: terraform apply -input=false -auto-approve tfplan
+      - name: Verify Azure Login
+        run: az account show
