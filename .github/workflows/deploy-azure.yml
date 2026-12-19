@@ -1,3 +1,4 @@
+
 name: Create Azure Resource Group and Storage Account
 
 on:
@@ -7,7 +8,6 @@ on:
       - main
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
@@ -15,47 +15,55 @@ jobs:
     name: Deploy with Terraform
     runs-on: ubuntu-latest
 
-    # AzureRM provider v4 needs the subscription ID explicitly.
     env:
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
 
     steps:
+      # Step 1: Checkout GitHub repository
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Sign in to Azure using OIDC
+      # Step 2: Login to Azure using Service Principal
+      - name: Azure Service Principal Login
         uses: azure/login@v3
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          creds: |
+            {
+              "clientId": "${{ secrets.AZURE_CLIENT_ID }}",
+              "clientSecret": "${{ secrets.AZURE_CLIENT_SECRET }}",
+              "subscriptionId": "${{ secrets.AZURE_SUBSCRIPTION_ID }}",
+              "tenantId": "${{ secrets.AZURE_TENANT_ID }}"
+            }
 
-      - name: Show Azure account
+      # Step 3: Verify Azure login
+      - name: Verify Azure Account
         run: az account show --output table
 
-      - name: Set up Terraform
+      # Step 4: Install Terraform
+      - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.17.3"
 
-      - name: Terraform format check
+      # Step 5: Terraform Format
+      - name: Terraform Format
         run: terraform fmt -check -recursive
 
-      - name: Terraform initialize
-        run: |
-          terraform init -input=false \
-            -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}" \
-            -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}" \
-            -backend-config="container_name=${{ vars.TF_STATE_CONTAINER }}" \
-            -backend-config="key=github-actions-rg-storage.tfstate" \
-            -backend-config="use_cli=true" \
-            -backend-config="use_azuread_auth=true"
+      # Step 6: Terraform Initialize
+      - name: Terraform Init
+        run: terraform init -input=false
 
-      - name: Terraform validate
+      # Step 7: Terraform Validate
+      - name: Terraform Validate
         run: terraform validate
 
-      - name: Terraform plan
+      # Step 8: Terraform Plan
+      - name: Terraform Plan
         run: terraform plan -input=false -out=tfplan
 
-      - name: Terraform apply
+      # Step 9: Terraform Apply
+      - name: Terraform Apply
         run: terraform apply -input=false -auto-approve tfplan
