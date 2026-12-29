@@ -1,0 +1,43 @@
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureServiceConnection: 'Azure-ADO-Service-Connection'
+  resourceGroupName: 'ADO-RG'
+  location: 'Central India'
+  storageAccountName: 'shubhamadostorage2026'
+
+steps:
+
+- task: AzureCLI@2
+  displayName: 'Create Resource Group and Storage Account'
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+
+      echo "Creating Resource Group..."
+
+      az group create \
+        --name $(resourceGroupName) \
+        --location "$(location)"
+
+      echo "Resource Group created successfully!"
+
+      echo "Creating Storage Account..."
+
+      az storage account create \
+        --name $(storageAccountName) \
+        --resource-group $(resourceGroupName) \
+        --location "$(location)" \
+        --sku Standard_LRS \
+        --kind StorageV2
+
+      echo "Storage Account created successfully!"
+
+      echo "Deployment completed!"
